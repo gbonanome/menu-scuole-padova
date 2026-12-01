@@ -324,6 +324,21 @@
       "titolo": "VARIAZIONE MENU 04/12",
       "pubblicata": "2026-11-18",
       "sha256": "3a2ba7fe3ec4a3f615e94a9e9dbeab2492e1ac1a019a1f41f6ffcdf2285388f5"
+    },
+    "post_8549": {
+      "titolo": "VARIAZIONE MENU 18/12",
+      "pubblicata": "2026-12-01",
+      "sha256": "526a577079fbba69af52983b358aff9708093170e4efbdb031c46042f456c104"
+    },
+    "post_8033": {
+      "titolo": "MENU' DI NATALE 22 DICEMBRE",
+      "pubblicata": "2026-12-01",
+      "sha256": "b85f8e225cab1af1ff93ef4a28a0b1b29a5f244d96fc054572bcd8e7d33f0732"
+    },
+    "post_18191": {
+      "titolo": "MENU SPECIALE NATALE",
+      "pubblicata": "2026-12-01",
+      "sha256": "00f4797810a5173cb9ea57832884da9f129c4184495576390f89b44589d6ad84"
     }
   }
 }

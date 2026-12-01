@@ -571,5 +571,43 @@
     "motivi": [
       "testo diviso per ordine di scuola"
     ]
+  },
+  {
+    "id": "post_8549",
+    "titolo": "VARIAZIONE MENU 18/12",
+    "pubblicata": "2026-12-01",
+    "testo": "Gentili genitori,\n\r\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\n\r\nNido veicolato: invariato\nInfanzie veicolate: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e della frutta prevista con FRULLATO DI FRUTTA\nPrimarie e secondarie veicolate + Lambruschini: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER",
+    "date": [
+      "2026-12-18"
+    ],
+    "parti": [
+      {
+        "feed": [
+          "nido-veicolato"
+        ],
+        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nNido veicolato: invariato",
+        "invariato": true
+      },
+      {
+        "feed": [
+          "infanzia-veicolato"
+        ],
+        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nInfanzie veicolate: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e della frutta prevista con FRULLATO DI FRUTTA",
+        "invariato": true
+      },
+      {
+        "feed": [
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ],
+        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nPrimarie e secondarie veicolate + Lambruschini: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER",
+        "invariato": true
+      }
+    ],
+    "sostituzioni": [],
+    "confidenza": "alta",
+    "motivi": [
+      "testo diviso per ordine di scuola"
+    ]
   }
 ]
