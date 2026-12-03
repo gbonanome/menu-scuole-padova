@@ -609,5 +609,31 @@
     "motivi": [
       "testo diviso per ordine di scuola"
     ]
+  },
+  {
+    "id": "post_33063",
+    "titolo": "VARIAZIONE MENU 7e8 GENNAIO 2027",
+    "pubblicata": "2026-12-02",
+    "testo": "Gentili genitori,\n\r\nsi comunica che al rientro dalle vacanze natalizie il menù verrà invertito tra giovedì 7 gennaio e venerdì 8 gennaio lasciando invariate merende e fine pasto",
+    "date": [
+      "2027-01-07",
+      "2027-01-08"
+    ],
+    "parti": [
+      {
+        "feed": [
+          "nido-veicolato",
+          "infanzia-veicolato",
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ],
+        "testo": "Gentili genitori,\nsi comunica che al rientro dalle vacanze natalizie il menù verrà invertito tra giovedì 7 gennaio e venerdì 8 gennaio lasciando invariate merende e fine pasto"
+      }
+    ],
+    "sostituzioni": [],
+    "confidenza": "bassa",
+    "motivi": [
+      "nessun ordine di scuola nominato: applicata a tutti i veicolati"
+    ]
   }
 ]
