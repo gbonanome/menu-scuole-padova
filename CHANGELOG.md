@@ -10,8 +10,10 @@ Gli aggiornamenti automatici dei menu e delle variazioni sono dati, non versioni
 
 ## [Non ancora rilasciato]
 
-### Rimosso
-- `BRIEF.md`, il documento di avvio del progetto: il funzionamento è descritto nel README.
+## [2.2.0] - 2026-12-21
+
+### Modificato
+- Nei giorni di chiusura la pagina mostra il riquadro *Menu del giorno* solo se una variazione richiama quel giorno, per esempio "mercoledì 9 verrà somministrato il menù di lunedì 7". Il richiamo può essere il nome del giorno con il numero, la data scritta o il giorno d'origine di un menu invertito. Negli altri ponti e nelle feste il riquadro non c'è più: era rumore, e nelle cucine interne compariva anche il 24 e 25 dicembre. I feed .ics non cambiano.
 
 ### Corretto
 - Le variazioni scritte come "invariato con la sostituzione delle carote julienne previste con carote all'olio e del pane con cracker" venivano lette come "invariato" e basta: lo sciopero del 18/12 non è stato applicato a nessun giorno e la pagina mostrava il menu del PDF senza avviso. Ora ogni piatto nominato viene sostituito, solo per l'ordine di scuola che lo cita (issue #16). Se dopo "invariato" c'è un cambio che il parser non riesce a leggere, l'avviso compare comunque e si apre una issue da verificare.
@@ -22,6 +24,9 @@ Gli aggiornamenti automatici dei menu e delle variazioni sono dati, non versioni
 - Le notizie che danno il menu di un giorno senza la parola "variazione" nel titolo, come "MENU' DI NATALE 22 DICEMBRE", venivano salvate ma non pubblicate: il pranzo di Natale non compariva né nella pagina né nei feed. Ora conta anche il contenuto: se il titolo parla di menu e il testo dice cosa si mangia (un menu completo per un ordine di scuola, piatti sostituiti o giorni invertiti), la notizia è una variazione. Una notizia che rimanda solo a una locandina in PDF resta fuori.
 - Una variazione con data e piatto ma senza un ordine di scuola nominato, come "mercoledì 23/12 verrà servita frittata al formaggio al posto dei bocconcini di tacchino", aveva confidenza media e apriva una issue da verificare, anche se veniva applicata giusta (issue #19). Ora ha confidenza alta: la sostituzione vale solo per i feed che quel giorno servono il piatto. La issue si apre se il piatto non compare in nessun menu di quel giorno, e dice chiaramente se la variazione è stata applicata o pubblicata solo come testo.
 - L'aggiornamento automatico gira anche la sera prima dei giorni di scuola e di notte. GitHub fa partire le esecuzioni programmate con ore di ritardo: una variazione pubblicata il pomeriggio poteva arrivare sulla pagina solo a tarda mattinata del giorno dopo.
+
+### Rimosso
+- `BRIEF.md`, il documento di avvio del progetto: il funzionamento è descritto nel README.
 
 ## [2.1.0] - 2026-11-25
 
@@ -139,7 +144,8 @@ Prima versione pubblica.
 - Workflow GitHub: PR da rivedere per i nuovi menu stagionali, issue per errori e variazioni incerte, pubblicazione su GitHub Pages.
 - Test su fixture reali, snapshot dei feed e rilettura con un parser indipendente.
 
-[Non ancora rilasciato]: https://github.com/gbonanome/menu-scuole-padova/compare/v2.1.0...HEAD
+[Non ancora rilasciato]: https://github.com/gbonanome/menu-scuole-padova/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/gbonanome/menu-scuole-padova/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/gbonanome/menu-scuole-padova/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/gbonanome/menu-scuole-padova/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/gbonanome/menu-scuole-padova/compare/v1.2.2...v1.3.0
