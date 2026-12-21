@@ -45,6 +45,24 @@ export function piattoPresente(da, piatti) {
   });
 }
 
+/** Il pasto di un giorno: i piatti fino al pane compreso. Dopo il pane vengono fine pasto e merende. Null senza pane. */
+export function divisoAlPane(piatti) {
+  const i = piatti.findIndex((p) => /^pane\b/i.test(p));
+  return i < 0 ? null : { pasto: piatti.slice(0, i + 1), resto: piatti.slice(i + 1) };
+}
+
+/**
+ * Menu di un giorno con il menu invertito: i piatti del giorno `origine`; con soloPasto solo il pasto, e fine pasto
+ * e merende restano quelli del giorno. Null se il giorno di origine non ha menu o se pasto e resto non si distinguono.
+ */
+export function menuInvertito(piatti, piattiOrigine, soloPasto) {
+  if (!piattiOrigine?.length || piatti.includes('oppure') || piattiOrigine.includes('oppure')) return null;
+  if (!soloPasto) return [...piattiOrigine];
+  const qui = divisoAlPane(piatti);
+  const la = divisoAlPane(piattiOrigine);
+  return qui && la ? [...la.pasto, ...qui.resto] : null;
+}
+
 /**
  * @returns {{applicazioni:{data:string,feed:string,id:string,testo:string,ambito:'confermato'|'ipotizzato',sostituzioni:{da:string,a:string}[]}[],
  *            problemi:{id:string,livello:'errore'|'avviso',msg:string}[]}}
@@ -76,7 +94,13 @@ export function risolviVariazioni(variazioni, menus, cal) {
       const usati = conferma.length ? conferma : candidati;
       for (const c of usati) {
         // il menu sostitutivo completo vale solo per il suo giorno (non per gli altri giorni citati)
-        const menu = c.parte.menu && (!c.parte.dataMenu || c.parte.dataMenu === data) ? c.parte.menu : null;
+        const inv = v.inversioni?.find((i) => i.data === data);
+        const menu = inv
+          ? menuInvertito(c.g.piatti, giorni.get(c.feed)?.get(inv.origine)?.piatti, inv.soloPasto)
+          : c.parte.menu && (!c.parte.dataMenu || c.parte.dataMenu === data)
+            ? c.parte.menu
+            : null;
+        if (inv && !menu) problemi.push({ id: v.id, livello: 'avviso', msg: `${data} (${c.feed}): menu invertito con il ${inv.origine} ma non applicato (manca un giorno o il pane che separa pasto e merende)` });
         trovate.push({
           data,
           feed: c.feed,

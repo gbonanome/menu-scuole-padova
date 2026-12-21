@@ -103,6 +103,34 @@ export function estraiSostituzioni(frase) {
   return out.filter((s) => s.da && s.a && s.da.length < 90 && s.a.length < 90);
 }
 
+// Parole che dicono che un piatto cambia: dopo "invariato" vogliono dire che il menu non è del tutto invariato.
+const CAMBIA_PIATTO = /sostitu|al posto|invece|sarà servit|verrà servit/i;
+
+const minuscoloSeMaiuscolo = (s) => (s === s.toUpperCase() && /\p{Lu}/u.test(s) ? s.toLowerCase() : s);
+
+/**
+ * Sostituzioni elencate dopo "con la sostituzione":
+ * "invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER"
+ * -> [{ da: 'carote julienne', a: 'carote all’olio' }, { da: 'pane', a: 'cracker' }].
+ */
+export function estraiSostituzioniElenco(frase) {
+  const f = frase.replace(/\s+/g, ' ').trim();
+  const m = /\bsostituzion[ei]\s+((?:d[ie]|dell?[’']|del|dello|della|dei|degli|delle)\b.*)$/iu.exec(f) ?? /\bsostituzion[ei]\s+(dell[’'].*)$/iu.exec(f);
+  if (!m) return [];
+  const out = [];
+  const voci = m[1].replace(/[.;]\s*$/, '').split(/\s+e\s+(?=(?:del|dello|della|dei|degli|delle|di)\b|dell[’'])/iu);
+  for (const voce of voci) {
+    const v = voce.replace(/^(?:del|dello|della|dei|degli|delle|di)\s+|^dell[’']\s*/iu, '');
+    const c = /^(.+?)\s+previst[oaie]\b.*?\s+con\s+(.+)$/iu.exec(v) ?? /^(.+?)\s+con\s+(.+)$/iu.exec(v);
+    if (!c) return []; // una voce non si legge: meglio nessuna sostituzione che una sbagliata
+    const da = c[1].trim();
+    const a = minuscoloSeMaiuscolo(c[2].replace(/[\s,.;]+$/, '').trim());
+    if (!da || !a || da.length > 90 || a.length > 90) return [];
+    out.push({ da, a });
+  }
+  return out;
+}
+
 /**
  * Scambio di piatti tra due giorni:
  * "i filettini di merluzzo previsti per mercoledì 28/10 verranno somministrati giovedì 12/11
@@ -131,6 +159,30 @@ export function estraiScambio(frase, pubblicata) {
   return [
     { da: b, a, date: [d2] },
     { da: a, a: b, date: [d1] }
+  ];
+}
+
+/**
+ * Inversione di tutto il menu tra due giorni:
+ * "il menù verrà invertito tra giovedì 7 gennaio e venerdì 8 gennaio lasciando invariate merende e fine pasto"
+ * -> [{ data: '2027-01-07', origine: '2027-01-08', soloPasto: true }, { data: '2027-01-08', origine: '2027-01-07', soloPasto: true }].
+ * soloPasto: il giorno prende dall'altro solo il pasto (fino al pane); fine pasto e merende restano i suoi.
+ * Non vale per l'inversione di un solo piatto ("l'inversione del secondo piatto tra...") né senza due date esplicite.
+ */
+export function estraiInversione(frase, pubblicata) {
+  const f = frase.replace(/\s+/g, ' ').trim();
+  const m = /\b(?:men[uù]\s+(?:\S+\s+){0,2}?invertit[oi]|invertit[oi]\s+(?:i\s+|il\s+)?men[uù]|inversione\s+(?:del\s+|dei\s+)?men[uù])(?![\p{L}])(.*?)\btra\s+(.+)$/iu.exec(f);
+  if (!m || /\b(?:primo|secondo|contorno|piatt[oi]|frutta|dessert)\b/i.test(m[1])) return [];
+  const [, , tra] = m;
+  // senza i nomi dei giorni: "mercoledì 13 e giovedì 14 gennaio" -> "13 e 14 gennaio"
+  const giorni = tra.split(/\b(?:lasciando|mantenendo|ferm[oie])\b/i)[0].replace(/\b(?:luned|marted|mercoled|gioved|venerd)ì\s*/giu, '');
+  const date = estraiDate(giorni, pubblicata, { anchePassate: true });
+  if (date.length !== 2) return [];
+  const soloPasto = /\b(?:invariat[oaie]|restano|rimangono)\b/i.test(tra) && /merend|fine pasto|spuntin/i.test(tra);
+  const [a, b] = date;
+  return [
+    { data: a, origine: b, soloPasto },
+    { data: b, origine: a, soloPasto }
   ];
 }
 
@@ -183,6 +235,31 @@ export function estraiSostituzioniGiorno(testo, riferimento) {
   return out;
 }
 
+/** Distanza di Damerau-Levenshtein (una lettera scambiata con la vicina conta 1). */
+function distanza(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/**
+ * La notizia è una variazione del menu? Decide il titolo, tollerando i refusi:
+ * "VARIAIZONE MENU 17/12" è una variazione, "MENU SPECIALE NATALE" no.
+ */
+export function eVariazione(titolo) {
+  return titolo
+    .toLowerCase()
+    .split(/[^\p{L}]+/u)
+    .some((w) => w.length >= 7 && (w.startsWith('variazion') || distanza(w, 'variazione') <= 2 || distanza(w, 'variazioni') <= 2));
+}
+
 /**
  * @param {{id:string,titolo:string,pubblicata:string,testo:string}} notizia
  */
@@ -198,6 +275,9 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
   const motivi = [];
   // Sostituzioni in un altro giorno indicato col nome: valgono solo per l'ordine di scuola che le cita.
   const perGiorno = [];
+  // Sostituzioni elencate dopo "con la sostituzione" (senza data propria: valgono per la data della variazione).
+  const perParte = [];
+  const dubbi = [];
   const giornoDi = (t, feed) => {
     for (const s of estraiSostituzioniGiorno(t, date[0])) if (s.date[0] >= pubblicata) perGiorno.push(feed ? { ...s, feed } : s);
   };
@@ -216,7 +296,17 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
       const riga = x.r.replace(/^[-•]\s*/, '');
       const parte = { feed: x.feed, testo: [...comuni.filter((c) => !/^(n\.?\s?b\.?|nota)\b/i.test(c)), riga, ...proprie.get(x), ...comuni.filter((c) => /^(n\.?\s?b\.?|nota)\b/i.test(c))].join('\n') };
       const dopo = riga.slice(riga.indexOf(':') + 1).trim();
-      if (/^invariat[oaie]\b/i.test(dopo) && !proprie.get(x).length) parte.invariato = true;
+      // "invariato con la sostituzione di X con Y": il menu resta quello del PDF, tranne i piatti nominati.
+      const elenco = [dopo, ...proprie.get(x)].flatMap((t) => estraiSostituzioniElenco(t));
+      for (const s of elenco) perParte.push({ ...s, feed: x.feed });
+      if (/^invariat[oaie]\b/i.test(dopo) && !proprie.get(x).length) {
+        if (elenco.length) {
+          // non invariato: le sostituzioni lo dicono
+        } else if (CAMBIA_PIATTO.test(dopo)) {
+          // "invariato" ma con un piatto che cambia e non si legge: si mostra l'avviso, da verificare
+          dubbi.push(`"${riga}": dice "invariato" ma cambia qualcosa che non è stato riconosciuto`);
+        } else parte.invariato = true;
+      }
       const menu = menuCompleto(dopo);
       if (menu && !proprie.get(x).length && date.length === 1) {
         parte.menu = menu;
@@ -230,6 +320,7 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
     const feed = feedCitati(`${titolo}\n${testo}`);
     parti = [{ feed: feed ?? VEICOLATI, testo: righe.join('\n') }];
     giornoDi(righe.join('\n'), null);
+    for (const r of righe) perParte.push(...estraiSostituzioniElenco(r));
     if (!feed) motivi.push('nessun ordine di scuola nominato: applicata a tutti i veicolati');
   }
 
@@ -245,8 +336,19 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
   }
 
   const sostituzioni = [...perGiorno];
+  for (const s of perParte) {
+    const d = estraiDate(s.da, pubblicata);
+    sostituzioni.push({ da: s.da, a: s.a, date: d.length ? d : date.length === 1 ? date : [], ...(s.feed ? { feed: s.feed } : {}) });
+  }
+  const inversioni = [];
   for (const riga of righe) {
     for (const frase of riga.split(/(?<=[.;])\s+/)) {
+      const inv = estraiInversione(frase, pubblicata);
+      if (inv.length) {
+        // pubblicata dopo il primo giorno: resta valido solo il giorno futuro
+        inversioni.push(...inv.filter((i) => i.data >= pubblicata));
+        continue;
+      }
       const d = estraiDate(frase, pubblicata);
       const scambio = estraiScambio(frase, pubblicata);
       if (scambio.length) {
@@ -261,11 +363,19 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
   if (!date.length) {
     confidenza = 'bassa';
     motivi.push('nessuna data riconosciuta');
-  } else if (motivi.some((m) => m.startsWith('nessun ordine'))) confidenza = sostituzioni.length ? 'media' : 'bassa';
+  } else if (inversioni.length && !sostituzioni.length && inversioni.every((i) => date.includes(i.data) && date.includes(i.origine))) {
+    // Inversione di tutto il menu tra due giorni con la data: si sa esattamente cosa si mangia, per ogni feed.
+    // Senza un ordine di scuola nominato vale per tutti i veicolati, come ogni avviso generico.
+    motivi.push(`menu invertito tra ${inversioni.map((i) => i.data).join(' e ')}${inversioni[0].soloPasto ? ' (merende e fine pasto invariati)' : ''}`);
+  } else if (motivi.some((m) => m.startsWith('nessun ordine'))) confidenza = sostituzioni.length || inversioni.length ? 'media' : 'bassa';
+  if (dubbi.length) {
+    confidenza = 'bassa';
+    motivi.push(...dubbi);
+  }
   if (sostituzioni.some((s) => !s.date.length)) {
     confidenza = 'bassa';
     motivi.push('sostituzione senza data certa');
   }
 
-  return { id, titolo, pubblicata, testo, date, parti, sostituzioni, confidenza, motivi };
+  return { id, titolo, pubblicata, testo, date, parti, sostituzioni, ...(inversioni.length ? { inversioni } : {}), confidenza, motivi };
 }

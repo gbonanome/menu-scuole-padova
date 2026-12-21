@@ -5,7 +5,7 @@ import { parseMenuPdf, righeInPiatti, eccezioniDaNota, parseValidita } from '../
 import { validaMenu } from '../src/validate.js';
 import { caricaCalendario } from '../src/lib/calendario.js';
 import { giorniDaIntervalli, giorniDaRegola } from '../src/lib/expand.js';
-import { estraiDate, estraiScambio, estraiSostituzioni, estraiSostituzioniGiorno, parseVariazione } from '../src/parse-variation.js';
+import { eVariazione, estraiDate, estraiInversione, estraiScambio, estraiSostituzioni, estraiSostituzioniElenco, estraiSostituzioniGiorno, parseVariazione } from '../src/parse-variation.js';
 import { estraiLinkPdf, estraiNotizie } from '../src/scrape.js';
 
 const pdf = (n) => readFile(new URL(`../fixtures/pdf/${n}`, import.meta.url));
@@ -164,6 +164,54 @@ test('scambio di piatti tra due giorni ("viceversa"): ogni sostituzione con la s
   assert.deepEqual(estraiScambio('la pasta prevista per lunedì 3/11 verrà servita martedì 4/11.', '2026-10-21'), []);
 });
 
+test('inversione di tutto il menu tra due giorni (issue #17)', async () => {
+  const testo =
+    'Gentili genitori,\n\r\nsi comunica che al rientro dalle vacanze natalizie il menù verrà invertito tra giovedì 7 gennaio e venerdì 8 gennaio lasciando invariate merende e fine pasto';
+  const v = parseVariazione({ id: 'post_33063', titolo: 'VARIAZIONE MENU 7e8 GENNAIO 2027', pubblicata: '2026-12-02', testo });
+  assert.deepEqual(v.date, ['2027-01-07', '2027-01-08']);
+  assert.deepEqual(v.inversioni, [
+    { data: '2027-01-07', origine: '2027-01-08', soloPasto: true },
+    { data: '2027-01-08', origine: '2027-01-07', soloPasto: true }
+  ]);
+  // si sa esattamente cosa si mangia: niente issue da verificare
+  assert.equal(v.confidenza, 'alta');
+
+  // altre forme dello stesso avviso
+  const pub = '2026-12-02';
+  assert.equal(estraiInversione('il menù di giovedì 7/1 e venerdì 8/1 verrà invertito', pub).length, 0); // date prima di "tra": non è il pattern
+  assert.deepEqual(estraiInversione('Inversione del menù tra lunedì 11/01 e martedì 12/01.', pub), [
+    { data: '2027-01-11', origine: '2027-01-12', soloPasto: false },
+    { data: '2027-01-12', origine: '2027-01-11', soloPasto: false }
+  ]);
+  assert.equal(estraiInversione('verranno invertiti i menu tra mercoledì 13 e giovedì 14 gennaio, merenda invariata', pub)[0].soloPasto, true);
+  // un solo piatto invertito, o giorni senza data: non è un'inversione di menu
+  assert.deepEqual(estraiInversione('l’inversione del secondo piatto tra mercoledì 25/11/2026 e mercoledì 02/12/2026.', '2026-11-18'), []);
+  assert.deepEqual(estraiInversione('Inversione tra giovedì e venerdì 3 settimana menù autunnale con le seguenti specifiche:', '2026-09-29'), []);
+  assert.deepEqual(estraiInversione('il menù verrà invertito tra giovedì e venerdì', pub), []);
+
+  // applicazione: a ogni veicolato il pasto dell'altro giorno, con fine pasto e merende del proprio
+  const { risolviVariazioni, caricaMenus } = await import('../src/lib/applica.js');
+  const menus = await caricaMenus(new URL('../data/menus', import.meta.url).pathname, '2026-27');
+  const { applicazioni, problemi } = risolviVariazioni([v], menus, cal);
+  const menuDi = (feed, data) => applicazioni.find((a) => a.feed === feed && a.data === data)?.menu;
+  assert.deepEqual(menuDi('primaria-secondaria-veicolato', '2027-01-07'), [
+    'Riso al cavolfiore',
+    'Frittata al formaggio o al prosciutto (a rotazione)',
+    'Insalata verde',
+    'Pane semintegrale',
+    'Yogurt alla frutta in vasetto'
+  ]);
+  assert.deepEqual(menuDi('primaria-secondaria-veicolato', '2027-01-08'), ['Lasagne al forno con ragù di manzo*', 'Finocchi julienne e Bieta all’olio', 'Pane', 'Frutta fresca']);
+  // nido: la merenda del giovedì (fette biscottate e latte) resta al giovedì
+  assert.deepEqual(menuDi('nido-veicolato', '2027-01-07').slice(-3), ['Pane semintegrale'.replace(' semintegrale', ''), 'Frutta fresca', 'Fette biscottate e latte caldo']);
+  assert.equal(menuDi('nido-veicolato', '2027-01-07')[0], 'Riso al cavolfiore');
+  assert.deepEqual(menuDi('infanzia-veicolato', '2027-01-08'), ['Finocchi julienne e bieta all’olio', 'Lasagne al forno con ragù di manzo', 'Pane', 'Panino al latte con confettura di albicocche o fragole']);
+  assert.ok(applicazioni.every((a) => a.ambito === 'confermato'));
+  // le cucine interne non sono toccate
+  assert.equal(applicazioni.filter((a) => a.feed.includes('cucina-interna')).length, 0);
+  assert.deepEqual(problemi.filter((p) => p.livello === 'errore'), []);
+});
+
 test('variazione per ordine di scuola (sciopero 20/11)', async () => {
   const testo = (await readFile(new URL('../fixtures/notizie/post_78825.html', import.meta.url), 'utf8'));
   const { htmlInTesto } = await import('../src/lib/html.js');
@@ -190,6 +238,76 @@ test('variazione per ordine di scuola (sciopero 20/11)', async () => {
   assert.deepEqual(di('primaria-secondaria-veicolato', '2026-11-19'), []);
   assert.ok(di('primaria-secondaria-veicolato', '2026-11-20')[0].menu.includes('Cracker'));
   assert.equal(applicazioni.filter((a) => a.feed === 'nido-veicolato').length, 0);
+});
+
+test('variazione "invariato con la sostituzione di…" nello stesso giorno (sciopero 18/12, issue #16)', async () => {
+  const testo = [
+    'Gentili genitori,',
+    '\r',
+    'a causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:',
+    '\r',
+    'Nido veicolato: invariato',
+    'Infanzie veicolate: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e della frutta prevista con FRULLATO DI FRUTTA',
+    'Primarie e secondarie veicolate + Lambruschini: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER'
+  ].join('\n');
+  const v = parseVariazione({ id: 'post_8549', titolo: 'VARIAZIONE MENU 18/12', pubblicata: '2026-12-01', testo });
+  assert.deepEqual(v.date, ['2026-12-18']);
+  // solo il nido è davvero invariato
+  assert.deepEqual(v.parti.map((p) => p.invariato ?? false), [true, false, false]);
+  const primaria = ['primaria-secondaria-veicolato', 'primaria-lambruschini'];
+  assert.deepEqual(v.sostituzioni, [
+    { da: 'carote julienne', a: 'carote all’olio', date: ['2026-12-18'], feed: ['infanzia-veicolato'] },
+    { da: 'frutta', a: 'frullato di frutta', date: ['2026-12-18'], feed: ['infanzia-veicolato'] },
+    { da: 'carote julienne', a: 'carote all’olio', date: ['2026-12-18'], feed: primaria },
+    { da: 'pane', a: 'cracker', date: ['2026-12-18'], feed: primaria }
+  ]);
+  assert.equal(v.confidenza, 'alta');
+
+  // applicazione sui menu invernali: ogni ordine ha le sue sostituzioni, il nido niente
+  const { risolviVariazioni, caricaMenus } = await import('../src/lib/applica.js');
+  const menus = await caricaMenus(new URL('../data/menus', import.meta.url).pathname, '2026-27');
+  const { applicazioni, problemi } = risolviVariazioni([v], menus, cal);
+  assert.deepEqual(problemi.filter((p) => p.livello === 'errore'), []);
+  const di = (feed) => applicazioni.filter((a) => a.feed === feed && a.data === '2026-12-18');
+  assert.deepEqual(di('infanzia-veicolato').map((a) => [a.ambito, a.sostituzioni]), [
+    ['confermato', [{ da: 'carote julienne', a: 'carote all’olio' }, { da: 'frutta', a: 'frullato di frutta' }]]
+  ]);
+  // il pane diventa cracker solo alle primarie; la frutta non c'è (le primarie hanno già il frullato)
+  assert.deepEqual(di('primaria-secondaria-veicolato').map((a) => [a.ambito, a.sostituzioni]), [
+    ['confermato', [{ da: 'carote julienne', a: 'carote all’olio' }, { da: 'pane', a: 'cracker' }]]
+  ]);
+  assert.deepEqual(di('nido-veicolato'), []);
+});
+
+test('eVariazione: il titolo con un refuso resta una variazione (VARIAIZONE MENU 17/12)', async () => {
+  for (const t of ['VARIAIZONE MENU 17/12', 'VARIAZONE MENU', 'Variazione Menù', 'VARIAZIONE 30/10/26', "VARIAZIONE MENU' 20/11"]) assert.ok(eVariazione(t), t);
+  for (const t of ['MENU SPECIALE NATALE', "MENU' DI NATALE 22 DICEMBRE", 'RADIO SAPORE FESTEGGIA 400 PUNTATE!', 'VARIANTE NATALIZIA']) assert.ok(!eVariazione(t), t);
+
+  // e viene applicata: hamburger di pollo solo alle secondarie (che hanno lo stesso menu delle primarie)
+  const v = parseVariazione({
+    id: 'post_11276',
+    titolo: 'VARIAIZONE MENU 17/12',
+    pubblicata: '2026-12-16',
+    testo: 'Gentili genitori,\n\r\nsi comunica che giovedì 17/12/2026 alle secondarie veicolate verranno somministrati hamburger di pollo al posto di quelli di legumi e manzo previsti'
+  });
+  assert.deepEqual(v.date, ['2026-12-17']);
+  assert.deepEqual(v.parti.map((p) => p.feed), [['primaria-secondaria-veicolato', 'primaria-lambruschini']]);
+});
+
+test('estraiSostituzioniElenco: sostituzioni elencate dopo "con la sostituzione"', () => {
+  assert.deepEqual(estraiSostituzioniElenco('invariato con la sostituzione dello yogurt con frutta fresca'), [{ da: 'yogurt', a: 'frutta fresca' }]);
+  assert.deepEqual(estraiSostituzioniElenco('invariato con la sostituzione dell’halibut previsto con PLATESSA'), [{ da: 'halibut', a: 'platessa' }]);
+  assert.deepEqual(estraiSostituzioniElenco('invariato'), []);
+  // una voce che non si legge (manca il "con"): nessuna sostituzione, non mezza
+  assert.deepEqual(estraiSostituzioniElenco('invariato con la sostituzione del pane con cracker e della frutta'), []);
+});
+
+test('"invariato" con un cambio che non si riesce a leggere: niente invariato, confidenza bassa', () => {
+  const testo = 'Il menù del 18/12 sarà così articolato:\nNido veicolato: invariato\nInfanzie veicolate: invariato, ma la frutta sarà servita a merenda al posto dello yogurt di metà mattina';
+  const v = parseVariazione({ id: 'x', titolo: 'VARIAZIONE MENU 18/12', pubblicata: '2026-12-01', testo });
+  assert.deepEqual(v.parti.map((p) => p.invariato ?? false), [true, false]);
+  assert.equal(v.confidenza, 'bassa');
+  assert.ok(v.motivi.some((m) => m.includes('dice "invariato" ma cambia qualcosa')));
 });
 
 test('estraiSostituzioniGiorno: giorno indicato solo col nome', () => {

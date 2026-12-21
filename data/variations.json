@@ -592,19 +592,60 @@
         "feed": [
           "infanzia-veicolato"
         ],
-        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nInfanzie veicolate: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e della frutta prevista con FRULLATO DI FRUTTA",
-        "invariato": true
+        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nInfanzie veicolate: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e della frutta prevista con FRULLATO DI FRUTTA"
       },
       {
         "feed": [
           "primaria-secondaria-veicolato",
           "primaria-lambruschini"
         ],
-        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nPrimarie e secondarie veicolate + Lambruschini: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER",
-        "invariato": true
+        "testo": "Gentili genitori,\na causa dello sciopero previsto per venerdì 18/12/2026 il menù verrà così articolato:\nPrimarie e secondarie veicolate + Lambruschini: invariato con la sostituzione delle carote julienne previste con CAROTE ALL’OLIO e del pane con CRACKER"
       }
     ],
-    "sostituzioni": [],
+    "sostituzioni": [
+      {
+        "da": "carote julienne",
+        "a": "carote all’olio",
+        "date": [
+          "2026-12-18"
+        ],
+        "feed": [
+          "infanzia-veicolato"
+        ]
+      },
+      {
+        "da": "frutta",
+        "a": "frullato di frutta",
+        "date": [
+          "2026-12-18"
+        ],
+        "feed": [
+          "infanzia-veicolato"
+        ]
+      },
+      {
+        "da": "carote julienne",
+        "a": "carote all’olio",
+        "date": [
+          "2026-12-18"
+        ],
+        "feed": [
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ]
+      },
+      {
+        "da": "pane",
+        "a": "cracker",
+        "date": [
+          "2026-12-18"
+        ],
+        "feed": [
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ]
+      }
+    ],
     "confidenza": "alta",
     "motivi": [
       "testo diviso per ordine di scuola"
@@ -631,9 +672,51 @@
       }
     ],
     "sostituzioni": [],
-    "confidenza": "bassa",
+    "inversioni": [
+      {
+        "data": "2027-01-07",
+        "origine": "2027-01-08",
+        "soloPasto": true
+      },
+      {
+        "data": "2027-01-08",
+        "origine": "2027-01-07",
+        "soloPasto": true
+      }
+    ],
+    "confidenza": "alta",
     "motivi": [
-      "nessun ordine di scuola nominato: applicata a tutti i veicolati"
+      "nessun ordine di scuola nominato: applicata a tutti i veicolati",
+      "menu invertito tra 2027-01-07 e 2027-01-08 (merende e fine pasto invariati)"
     ]
+  },
+  {
+    "id": "post_11276",
+    "titolo": "VARIAIZONE MENU 17/12",
+    "pubblicata": "2026-12-16",
+    "testo": "Gentili genitori,\n\r\nsi comunica che giovedì 17/12/2026 alle secondarie veicolate verranno somministrati hamburger di pollo al posto di quelli di legumi e manzo previsti",
+    "date": [
+      "2026-12-17"
+    ],
+    "parti": [
+      {
+        "feed": [
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ],
+        "testo": "Gentili genitori,\nsi comunica che giovedì 17/12/2026 alle secondarie veicolate verranno somministrati hamburger di pollo al posto di quelli di legumi e manzo previsti"
+      }
+    ],
+    "sostituzioni": [
+      {
+        "da": "quelli di legumi e manzo",
+        "a": "hamburger di pollo",
+        "date": [
+          "2026-12-17"
+        ]
+      }
+    ],
+    "confidenza": "alta",
+    "motivi": []
   }
 ]

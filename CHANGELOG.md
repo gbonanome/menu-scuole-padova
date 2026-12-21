@@ -10,6 +10,12 @@ Gli aggiornamenti automatici dei menu e delle variazioni sono dati, non versioni
 
 ## [Non ancora rilasciato]
 
+### Corretto
+- Le variazioni scritte come "invariato con la sostituzione delle carote julienne previste con carote all'olio e del pane con cracker" venivano lette come "invariato" e basta: lo sciopero del 18/12 non è stato applicato a nessun giorno e la pagina mostrava il menu del PDF senza avviso. Ora ogni piatto nominato viene sostituito, solo per l'ordine di scuola che lo cita (issue #16). Se dopo "invariato" c'è un cambio che il parser non riesce a leggere, l'avviso compare comunque e si apre una issue da verificare.
+- Una notizia con un refuso nel titolo, come "VARIAIZONE MENU 17/12", non veniva riconosciuta come variazione e restava fuori dalla pagina e dai feed. Ora il titolo è riconosciuto anche con una o due lettere sbagliate.
+- Gli avvisi che invertono il menu tra due giorni, come "il menù verrà invertito tra giovedì 7 gennaio e venerdì 8 gennaio lasciando invariate merende e fine pasto", venivano pubblicati solo come testo, con confidenza bassa e una issue da verificare. Ora ogni giorno prende il pasto dell'altro (fino al pane compreso) e, se l'avviso lo dice, tiene il suo fine pasto e le sue merende. Vale per i veicolati, la pagina mostra *Menu variato* e i feed hanno i piatti giusti (issue #17). L'inversione di un solo piatto e gli avvisi senza le date dei due giorni restano come prima.
+- Le issue delle variazioni da verificare vengono assegnate al proprietario del repo, così arriva la notifica via mail. Quando una variazione non è stata applicata a nessun giorno la issue lo dice chiaramente, invece di "pubblicata nei feed come testo".
+
 ## [2.1.0] - 2026-11-25
 
 ### Modificato
