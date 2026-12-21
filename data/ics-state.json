@@ -1355,9 +1355,9 @@
   "mod": "2026-11-25T07:32:26.980Z"
  },
  "infanzia-veicolato-20261218@gbonanome.github.io": {
-  "h": "d948b289c3d28108",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "b12303b46dc4ffee",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "infanzia-veicolato-20261221@gbonanome.github.io": {
   "h": "4546400665d69a8a",
@@ -1370,19 +1370,19 @@
   "mod": "2026-11-25T07:32:26.980Z"
  },
  "infanzia-veicolato-20261223@gbonanome.github.io": {
-  "h": "dca36ca298a15b73",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "3e116f72a3e09330",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "infanzia-veicolato-20270107@gbonanome.github.io": {
-  "h": "a32218234de5ae0b",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "803b2475e7da108a",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "infanzia-veicolato-20270108@gbonanome.github.io": {
-  "h": "60fa6e964c59a2f2",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "346d54698be5c8f8",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "infanzia-veicolato-20270111@gbonanome.github.io": {
   "h": "f3b758729d10c135",
@@ -3940,19 +3940,19 @@
   "mod": "2026-11-25T07:32:26.980Z"
  },
  "nido-veicolato-20261223@gbonanome.github.io": {
-  "h": "f7ae2eebc87cd071",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "ee6418dce0b9a982",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "nido-veicolato-20270107@gbonanome.github.io": {
-  "h": "c957dd3120c0f92e",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "0bcad33da20ccb0f",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "nido-veicolato-20270108@gbonanome.github.io": {
-  "h": "4a53260956e2b2ee",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "786e9ed6877aa33b",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "nido-veicolato-20270111@gbonanome.github.io": {
   "h": "6051308891f9cba9",
@@ -4770,14 +4770,14 @@
   "mod": "2026-11-25T07:32:26.980Z"
  },
  "primaria-secondaria-veicolato-20261217@gbonanome.github.io": {
-  "h": "14fa07ac3ada32b1",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "d9cecd8e5002d721",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "primaria-secondaria-veicolato-20261218@gbonanome.github.io": {
-  "h": "abe8048a9f989445",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "d75714431087fe87",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "primaria-secondaria-veicolato-20261221@gbonanome.github.io": {
   "h": "dab61dc917f47f06",
@@ -4790,19 +4790,19 @@
   "mod": "2026-11-25T07:32:26.980Z"
  },
  "primaria-secondaria-veicolato-20261223@gbonanome.github.io": {
-  "h": "7e9e51eae902a13d",
-  "seq": 0,
-  "mod": "2026-11-25T07:32:26.980Z"
+  "h": "551a0ef169f9053e",
+  "seq": 1,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "primaria-secondaria-veicolato-20270107@gbonanome.github.io": {
-  "h": "50bca2b6854832d5",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "642700772b0a8d06",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "primaria-secondaria-veicolato-20270108@gbonanome.github.io": {
-  "h": "ab1c6119a1d22317",
-  "seq": 1,
-  "mod": "2026-12-03T04:55:23.475Z"
+  "h": "f19d96fa863edef6",
+  "seq": 2,
+  "mod": "2026-12-21T08:56:50.729Z"
  },
  "primaria-secondaria-veicolato-20270111@gbonanome.github.io": {
   "h": "a757606258197fc0",

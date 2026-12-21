@@ -718,5 +718,38 @@
     ],
     "confidenza": "alta",
     "motivi": []
+  },
+  {
+    "id": "post_80974",
+    "titolo": "VARIAZIONE MENU 23/12",
+    "pubblicata": "2026-12-21",
+    "testo": "Gentili genitori,\n\r\ncomunichiamo che mercoledì 23/12/2026 verrà servita frittata al formaggio al posto dei bocconcini di tacchino previsti",
+    "date": [
+      "2026-12-23"
+    ],
+    "parti": [
+      {
+        "feed": [
+          "nido-veicolato",
+          "infanzia-veicolato",
+          "primaria-secondaria-veicolato",
+          "primaria-lambruschini"
+        ],
+        "testo": "Gentili genitori,\ncomunichiamo che mercoledì 23/12/2026 verrà servita frittata al formaggio al posto dei bocconcini di tacchino previsti"
+      }
+    ],
+    "sostituzioni": [
+      {
+        "da": "bocconcini di tacchino",
+        "a": "frittata al formaggio",
+        "date": [
+          "2026-12-23"
+        ]
+      }
+    ],
+    "confidenza": "media",
+    "motivi": [
+      "nessun ordine di scuola nominato: applicata a tutti i veicolati"
+    ]
   }
 ]
