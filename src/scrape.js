@@ -91,19 +91,40 @@ export function estraiNotizie(html) {
 }
 
 /**
+ * Notizie che l'HTML contiene ma che `estraiNotizie` non ha letto per intero.
+ * Gli id `post_NNNN` si cercano ovunque nell'HTML, non solo nel markup atteso: se Dussmann cambia
+ * il markup del carosello gli id restano (negli onclick, nei campi nascosti), e così ci si accorge
+ * che il parser li perde invece di vedere in silenzio "nessuna notizia nuova".
+ */
+export function anomalieNotizie(html, notizie, dove) {
+  const out = [];
+  const lette = new Set(notizie.map((n) => n.id));
+  const perse = [...new Set(html.match(/post_\d+/g) ?? [])].filter((id) => !lette.has(id));
+  if (perse.length) out.push(`${dove}: notizie presenti ma non lette (${perse.join(', ')}). Il markup del sito è cambiato?`);
+  const senzaData = notizie.filter((n) => !n.pubblicata).map((n) => n.id);
+  if (senzaData.length) out.push(`${dove}: data di pubblicazione illeggibile (${senzaData.join(', ')}). Il formato della data è cambiato?`);
+  return out;
+}
+
+/**
  * Elenco notizie dalla pagina principale e dalle pagine successive del carosello
  * (`anteprimanotizia.php?num=N` restituisce le 3 notizie fino alla N-esima), fino a `dal`.
+ * `anomalie` elenca quello che fa pensare a un cambio del sito (vedi `anomalieNotizie`).
  */
 export async function elencoNotizie(get, htmlPagina, { dal, maxPagine = 15 } = {}) {
   const tutte = estraiNotizie(htmlPagina);
+  const anomalie = anomalieNotizie(htmlPagina, tutte, 'Pagina principale');
+  if (!tutte.length && !anomalie.length) anomalie.push('Pagina principale: nessuna notizia trovata. Il sito è cambiato?');
   for (let num = 6, i = 0; i < maxPagine; num += 3, i++) {
     if (tutte.length && tutte.at(-1).pubblicata < dal) break;
     const { body } = await get(`${BASE}/azioni/anteprimanotizia.php?num=${num}&appalto=2`);
-    const nuove = estraiNotizie(body.toString('utf8'));
+    const html = body.toString('utf8');
+    const nuove = estraiNotizie(html);
+    anomalie.push(...anomalieNotizie(html, nuove, `Carosello notizie (num=${num})`));
     if (!nuove.length) break;
     tutte.push(...nuove.filter((n) => !tutte.some((t) => t.id === n.id)));
   }
-  return tutte.filter((n) => n.pubblicata >= dal);
+  return { notizie: tutte.filter((n) => n.pubblicata >= dal), anomalie };
 }
 
 /** Contenuto di una notizia: GET azioni/notizia.php?id=post_XXXXX (frammento HTML). */

@@ -40,13 +40,13 @@ Apri una issue: <https://github.com/gbonanome/menu-scuole-padova/issues>. Se una
 
 ### Come funziona l'aggiornamento automatico
 
-Il workflow [`update.yml`](.github/workflows/update.yml) gira ogni giorno alle 05:15 UTC e, nei giorni feriali, anche alle 10:15 e alle 14:15 UTC (in Italia +1 ora d'inverno, +2 d'estate). Si può lanciare a mano da *Actions → Aggiornamento menu → Run workflow*.
+Il workflow [`update.yml`](.github/workflows/update.yml) è programmato ogni giorno alle 05:15 UTC; nei giorni feriali anche alle 10:15 e alle 14:15 UTC e di notte alle 00:40 UTC; la sera prima di un giorno di scuola alle 18:40 UTC (in Italia +1 ora d'inverno, +2 d'estate). Sono orari indicativi: GitHub fa partire le esecuzioni programmate anche con ore di ritardo e a volte ne salta qualcuna, per questo ce ne sono diverse. Gira anche a ogni push su `main` e si può lanciare a mano da *Actions → Aggiornamento menu → Run workflow*: in questi due casi parte subito.
 
 1. Legge la pagina di Dussmann, scarica i PDF dei menu nuovi o cambiati (gli URL cambiano a ogni pubblicazione) e le notizie.
-2. **Variazioni**: vengono pubblicate subito. Se il testo è ambiguo (confidenza non alta) il giorno mostra comunque l'avviso, e si apre una issue `variazione-da-verificare`.
+2. **Variazioni**: vengono pubblicate subito. Una notizia è una variazione se il titolo contiene "variazione" (anche con un refuso), oppure se il titolo parla di menu e il testo dice cosa si mangia: un menu completo per un ordine di scuola, piatti sostituiti o due giorni invertiti (per esempio "MENU' DI NATALE 22 DICEMBRE"). Una notizia con la sola locandina in PDF resta fuori. Una sostituzione di piatto vale solo per i feed che quel giorno servono il piatto. Si apre una issue `variazione-da-verificare` se il testo è ambiguo (confidenza non alta), se la variazione non corrisponde a nessun giorno o se il piatto da sostituire non compare nei menu; il giorno mostra comunque l'avviso.
 3. **Menu nuovi o modificati**: non vanno direttamente online. Il workflow apre (o aggiorna) la Pull Request **"Nuovo menu da rivedere"** con la griglia settimana per settimana e le celle cambiate. Va confrontata con il PDF e poi unita: al merge feed e pagina si aggiornano.
 4. Costruisce feed `.ics` e pagina e li pubblica su GitHub Pages.
-5. Se lo scraping o il parsing falliscono (sito cambiato, PDF in un formato nuovo) si apre la issue **"Aggiornamento automatico non riuscito"**, che si chiude da sola quando tutto torna a posto. I dati già pubblicati restano invariati.
+5. Se lo scraping o il parsing falliscono (sito cambiato, PDF in un formato nuovo) si apre la issue **"Aggiornamento automatico non riuscito"**, che si chiude da sola quando tutto torna a posto. I dati già pubblicati restano invariati. A ogni esecuzione lo scraper confronta le notizie presenti nell'HTML (gli id `post_…`) con quelle che riesce a leggere: se ne perde qualcuna, se una data di pubblicazione non si legge o se la sezione notizie sparisce, è un errore. Così un cambio del sito non fa sparire le variazioni in silenzio.
 
 Comandi utili in locale: `npm run update` (scraping), `npm run build` (genera `dist/`), `npm run piatti` (traduzioni mancanti), `npm run serve` (anteprima su http://localhost:8080), `npm test`.
 
