@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeTesto, piegaRiga, costruisciIcs, titoloEvento } from '../src/build-ics.js';
-import { piattiPerTitolo } from '../src/model.js';
+import { piattiPerTitolo, variazioneRichiama } from '../src/model.js';
 import { caricaCalendario, statoGiorno } from '../src/lib/calendario.js';
 import { oraControllo } from '../src/build-site.js';
 
@@ -52,15 +52,36 @@ test('modello: variazioni reali applicate ai feed giusti', async () => {
   assert.deepEqual(giorno('nido-cucina-interna', '2026-12-28'), { data: '2026-12-28', stato: 'chiuso', motivo: 'Vacanze di Natale' });
 });
 
-test('modello: un ponte dentro il ciclo tiene i piatti previsti, le vacanze lunghe no', async () => {
+test('modello: un giorno chiuso tiene i piatti previsti solo se una variazione lo richiama', async () => {
   const feeds = await modello();
   const giorno = (f, d) => feeds.get(f).giorni.find((g) => g.data === d);
-  // 7/12, ponte dell'Immacolata: la settimana ha altri giorni di scuola, il menu del PDF resta leggibile
+  // 7/12, ponte dell'Immacolata: nelle fixture nessuna variazione lo richiama, niente piatti
   const ponte = giorno('nido-cucina-interna', '2026-12-07');
   assert.equal(ponte.stato, 'chiuso');
-  assert.ok(ponte.piatti?.length, 'piatti previsti del ponte');
-  // 28/12, vacanze di Natale: tutta la settimana chiusa, niente piatti
+  assert.equal(ponte.piatti, undefined);
   assert.equal(giorno('nido-cucina-interna', '2026-12-28').piatti, undefined);
+});
+
+test('variazione che richiama un giorno chiuso: nome del giorno, data scritta, inversione', () => {
+  // Testo vero della notizia post_81567 (issue #6)
+  const testo = `Gentili genitori,
+Si comunica che il menù della settimana di rientro dal ponte dell’immacolata sarà così articolato:
+Veicolati (3° settimana invernale)
+- mercoledì 9 verrà somministrato il menù di lunedì 7 quindi pasta alle zucchine, tonno, cappuccio bianco e viola;
+- giovedì invariato
+- venerdì 11 verrà somministrato il menù di mercoledì ovvero crema di zucca con risoni, spezzatino di manzo, polenta.`;
+  const veicolati = ['nido-veicolato', 'infanzia-veicolato', 'primaria-secondaria-veicolato', 'primaria-lambruschini'];
+  const v = { pubblicata: '2026-11-17', date: ['2026-12-09', '2026-12-11'], parti: [{ feed: veicolati, testo }] };
+  assert.equal(variazioneRichiama(v, 'primaria-secondaria-veicolato', '2026-12-07'), true);
+  assert.equal(variazioneRichiama(v, 'primaria-secondaria-veicolato', '2026-12-08'), false, 'martedì 8 non è citato');
+  assert.equal(variazioneRichiama(v, 'nido-integrato-cucina-interna', '2026-12-07'), false, 'non riguarda le cucine interne');
+  // "lunedì 7" di una variazione lontana non è il 7 dicembre
+  assert.equal(variazioneRichiama({ ...v, date: ['2027-06-09'] }, 'nido-veicolato', '2026-12-07'), false);
+  // data scritta e giorno d'origine di un menu invertito
+  const scritta = { pubblicata: '2026-11-17', date: ['2026-12-09'], parti: [{ feed: veicolati, testo: 'il 9/12 si servirà il menu del 07/12' }] };
+  assert.equal(variazioneRichiama(scritta, 'nido-veicolato', '2026-12-07'), true);
+  const inv = { pubblicata: '2026-11-17', date: ['2026-12-09'], inversioni: [{ data: '2026-12-09', origine: '2026-12-08' }], parti: [{ feed: veicolati, testo: '' }] };
+  assert.equal(variazioneRichiama(inv, 'nido-veicolato', '2026-12-08'), true);
 });
 
 test('ics: UID stabile, SEQUENCE che aumenta solo se cambia il contenuto', async () => {

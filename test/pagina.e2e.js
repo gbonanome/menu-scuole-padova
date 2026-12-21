@@ -227,11 +227,17 @@ test('menu non caricato, poi Riprova con la rete tornata: compare il menu', asyn
   }
 });
 
-test('ponte dentro il ciclo del menu: scuola chiusa, menu previsto in un riquadro chiuso', async () => {
+test('ponte richiamato da una variazione: scuola chiusa, menu previsto in un riquadro chiuso', async () => {
   const feed = 'nido-cucina-interna';
   const pagina = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   const errori = [];
   pagina.on('pageerror', (e) => errori.push(e.message));
+  // Nelle fixture nessuna variazione richiama il 7/12: i piatti li aggiunge il test, come farebbe il modello.
+  await pagina.route(`**/data/${feed}.json`, async (r) => {
+    const dati = await (await r.fetch()).json();
+    for (const g of dati.giorni) if (g.data === '2026-12-07') g.piatti = ['Pasta alle zucchine', 'Tonno', 'Pane'];
+    await r.fulfill({ json: dati });
+  });
   try {
     await pagina.goto(`${base}?scuola=${feed}&oggi=2026-12-07#${feed}`);
     await pagina.waitForSelector('#giorni article');
@@ -241,6 +247,8 @@ test('ponte dentro il ciclo del menu: scuola chiusa, menu previsto in un riquadr
     assert.equal(await riquadro.evaluate((d) => d.open), false, 'chiuso di default');
     assert.match(await riquadro.locator('summary').innerText(), /Menu del giorno/);
     assert.ok((await riquadro.locator('li').count()) > 0, 'piatti nel riquadro');
+    const festa = pagina.locator('#giorni article[data-data="2026-12-08"]');
+    assert.equal(await festa.locator('details.menu-chiuso').count(), 0, 'senza piatti niente riquadro');
     await nienteDiSospetto(pagina, `${feed} 2026-12-07`);
     assert.deepEqual(errori, []);
   } finally {
