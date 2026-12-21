@@ -45,7 +45,9 @@ function issue({ chiave, titolo, corpo, etichetta, soloSeNuova = false }) {
     return aperta.number;
   }
   if (trovate.length && soloSeNuova) return null;
-  const url = gh('issue', 'create', '--title', titolo, '--body', corpo, '--label', etichetta).trim();
+  // Assegnata al proprietario del repo: l'assegnazione manda sempre la notifica, anche a chi non segue le issue.
+  const assegna = process.env.GITHUB_REPOSITORY_OWNER ? ['--assignee', process.env.GITHUB_REPOSITORY_OWNER] : [];
+  const url = gh('issue', 'create', '--title', titolo, '--body', corpo, '--label', etichetta, ...assegna).trim();
   console.log(`Issue creata: ${url}`);
   return url;
 }
@@ -87,12 +89,19 @@ async function segnala() {
     const v = variazioni.find((x) => x.id === id);
     if (!v) continue;
     const corpo = [
-      `La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) è stata pubblicata nei feed come testo, ma va controllata.`,
+      msg.length
+        ? `⚠️ La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) **non è stata applicata** a nessun giorno: la pagina e i feed mostrano il menu del PDF, senza l'avviso.`
+        : `La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) è stata pubblicata nei feed come testo, ma va controllata.`,
       '',
       `- Confidenza: **${v.confidenza}**${v.motivi.length ? ` (${v.motivi.join('; ')})` : ''}`,
       `- Date riconosciute: ${v.date.join(', ') || 'nessuna'}`,
       `- Feed indicati dal testo: ${[...new Set(v.parti.flatMap((p) => p.feed))].join(', ')}`,
-      v.sostituzioni.length ? `- Sostituzioni riconosciute: ${v.sostituzioni.map((s) => `${s.da} → ${s.a}`).join('; ')}` : '- Nessuna sostituzione di piatto riconosciuta: il menu resta quello del PDF, con il testo dell\'avviso.',
+      ...(v.inversioni?.length ? [`- Menu invertito: ${v.inversioni.map((i) => `${i.data} ← ${i.origine}`).join('; ')}${v.inversioni[0].soloPasto ? ' (merende e fine pasto invariati)' : ''}`] : []),
+      v.sostituzioni.length
+        ? `- Sostituzioni riconosciute: ${v.sostituzioni.map((s) => `${s.da} → ${s.a}`).join('; ')}`
+        : v.inversioni?.length
+          ? '- Nessuna sostituzione di singoli piatti.'
+          : '- Nessuna sostituzione di piatto riconosciuta: il menu resta quello del PDF, con il testo dell\'avviso.',
       ...msg.map((m) => `- ⚠️ ${m}`),
       '',
       '<details><summary>Testo della notizia</summary>',
