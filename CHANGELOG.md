@@ -13,9 +13,6 @@ Gli aggiornamenti automatici dei menu e delle variazioni sono dati, non versioni
 ### Rimosso
 - `BRIEF.md`, il documento di avvio del progetto: il funzionamento è descritto nel README.
 
-### Cambiato
-- Nei giorni di chiusura la pagina mostra il riquadro *Menu del giorno* solo se una variazione richiama quel giorno, per esempio "mercoledì 9 verrà somministrato il menù di lunedì 7". Il richiamo può essere il nome del giorno con il numero, la data scritta o il giorno d'origine di un menu invertito. Negli altri ponti e nelle feste il riquadro non c'è più: era rumore, e nelle cucine interne compariva anche il 24 e 25 dicembre. I feed .ics non cambiano.
-
 ### Corretto
 - Le variazioni scritte come "invariato con la sostituzione delle carote julienne previste con carote all'olio e del pane con cracker" venivano lette come "invariato" e basta: lo sciopero del 18/12 non è stato applicato a nessun giorno e la pagina mostrava il menu del PDF senza avviso. Ora ogni piatto nominato viene sostituito, solo per l'ordine di scuola che lo cita (issue #16). Se dopo "invariato" c'è un cambio che il parser non riesce a leggere, l'avviso compare comunque e si apre una issue da verificare.
 - Una notizia con un refuso nel titolo, come "VARIAIZONE MENU 17/12", non veniva riconosciuta come variazione e restava fuori dalla pagina e dai feed. Ora il titolo è riconosciuto anche con una o due lettere sbagliate.
