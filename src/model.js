@@ -1,8 +1,9 @@
 // Modello comune a feed .ics e pagina: per ogni feed, l'elenco dei giorni con menu, chiusure e variazioni.
-import { GIORNI_LAVORO, addDays, giornoSettimana, intervallo, lunediDi } from './lib/dates.js';
+import { GIORNI_LAVORO, diffGiorni, giornoSettimana, intervallo } from './lib/dates.js';
 import { fineAnno, statoGiorno } from './lib/calendario.js';
 import { giorniDelMenu, numeroSettimane, piattiDelGiorno } from './lib/expand.js';
 import { piattoPresente, risolviVariazioni } from './lib/applica.js';
+import { estraiDate } from './parse-variation.js';
 
 export const FEED_INFO = {
   'nido-veicolato': { breve: 'Nido veicolato', ordine: 'nido' },
@@ -37,6 +38,24 @@ export function testoEssenziale(testo) {
 
 const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const NOMI_GIORNI = { lun: 'luned[iì]', mar: 'marted[iì]', mer: 'mercoled[iì]', gio: 'gioved[iì]', ven: 'venerd[iì]' };
+
+/**
+ * Una variazione per `feed` richiama il giorno chiuso `data`? Con la data scritta ("07/12", "7 dicembre"), come
+ * giorno d'origine di un menu invertito, o col nome del giorno ("il menù di lunedì 7", issue #6). Il nome del giorno
+ * vale solo se la variazione riguarda giorni vicini: "lunedì 7" di un altro mese non è questo.
+ */
+export function variazioneRichiama(v, feed, data) {
+  const parti = v.parti.filter((p) => p.feed.includes(feed));
+  if (!parti.length) return false;
+  if (v.inversioni?.some((i) => i.origine === data)) return true;
+  const testo = parti.map((p) => p.testo).join('\n');
+  if (estraiDate(testo, v.pubblicata, { anchePassate: true }).includes(data)) return true;
+  if (!v.date.some((d) => Math.abs(diffGiorni(d, data)) <= 14)) return false;
+  const nome = NOMI_GIORNI[giornoSettimana(data)];
+  return new RegExp(`\\b${nome}\\s+0?${Number(data.slice(8))}(?!\\d)`, 'iu').test(testo);
+}
+
 /**
  * @returns {Map<string, {feed:string, giorni:object[], copertura:{dal:string,al:string}|null}>}
  */
@@ -67,11 +86,9 @@ export function costruisciModello({ menus, variazioni, cal }) {
       const gm = giorniMenu.get(data);
       if (!st.scuola) {
         if (st.motivo === 'Anno scolastico concluso') continue;
-        // Un ponte o una festa dentro il ciclo del menu: il PDF ha comunque i piatti di quel giorno, e le
-        // variazioni li richiamano ("mercoledì 9 il menu di lunedì 7"). La pagina li mostra in un riquadro chiuso.
-        // Solo se nella stessa settimana la scuola è aperta almeno un giorno: non nelle vacanze lunghe.
-        const settimanaAperta = GIORNI_LAVORO.some((_, i) => statoGiorno(cal, feed, addDays(lunediDi(data), i)).scuola);
-        const piatti = gm && settimanaAperta ? piattiDelGiorno(gm.menu, data, gm.settimana).piatti : [];
+        // Un ponte o una festa dentro il ciclo del menu: il PDF ha comunque i piatti di quel giorno. La pagina li
+        // mostra in un riquadro chiuso solo se una variazione li richiama ("mercoledì 9 il menu di lunedì 7").
+        const piatti = gm && variazioni.some((v) => variazioneRichiama(v, feed, data)) ? piattiDelGiorno(gm.menu, data, gm.settimana).piatti : [];
         giorni.push({ data, stato: 'chiuso', motivo: st.motivo, ...(piatti.length ? { piatti } : {}) });
         continue;
       }
