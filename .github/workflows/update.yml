@@ -6,6 +6,10 @@ on:
     - cron: '15 5 * * *'     # ogni giorno, mattina presto
     - cron: '15 10 * * 1-5'  # giorni feriali, metà giornata
     - cron: '15 14 * * 1-5'  # giorni feriali, pomeriggio (le variazioni escono spesso nel pomeriggio)
+    # GitHub fa partire i cron con ore di ritardo (a dicembre 2026 il cron delle 5:15 partiva verso le 10:45)
+    # e a volte li salta: senza questi due, tra la sera e la tarda mattinata non girava niente.
+    - cron: '40 18 * * 0-4'  # sera prima di un giorno di scuola: variazioni per l'indomani uscite nel pomeriggio
+    - cron: '40 0 * * 1-5'   # notte: con il ritardo tipico arriva prima che i genitori guardino il menu
   workflow_dispatch:
   push:
     branches: [main]

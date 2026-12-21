@@ -82,16 +82,26 @@ async function segnala() {
   }
 
   // 2. Variazioni da verificare: una issue per variazione, mai ripetuta (anche se chiusa).
+  //    Si aprono per: confidenza non alta, variazione non applicata a nessun giorno (errore),
+  //    piatto da sostituire che non compare nei menu di quel giorno (avviso, solo per le variazioni nuove).
+  const nuova = (id) => rep?.variazioniNuove?.some((x) => x.startsWith(id));
   const daVerificare = new Map();
-  for (const v of variazioni) if (v.confidenza !== 'alta' && rep?.variazioniNuove?.some((x) => x.startsWith(v.id))) daVerificare.set(v.id, []);
-  for (const p of problemi) if (p.livello === 'errore') daVerificare.set(p.id, [...(daVerificare.get(p.id) ?? []), p.msg]);
-  for (const [id, msg] of daVerificare) {
+  const voce = (id) => daVerificare.get(id) ?? daVerificare.set(id, { errori: [], avvisi: [] }).get(id);
+  for (const v of variazioni) if (v.confidenza !== 'alta' && nuova(v.id)) voce(v.id);
+  for (const p of problemi) {
+    if (p.livello === 'errore') voce(p.id).errori.push(p.msg);
+    else if (p.msg.includes('non compare nei menu') && nuova(p.id)) voce(p.id).avvisi.push(p.msg);
+  }
+  for (const [id, { errori, avvisi }] of daVerificare) {
     const v = variazioni.find((x) => x.id === id);
     if (!v) continue;
+    const applicata = v.sostituzioni.length || v.inversioni?.length || v.parti.some((p) => p.menu);
     const corpo = [
-      msg.length
+      errori.length
         ? `⚠️ La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) **non è stata applicata** a nessun giorno: la pagina e i feed mostrano il menu del PDF, senza l'avviso.`
-        : `La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) è stata pubblicata nei feed come testo, ma va controllata.`,
+        : applicata
+          ? `La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) è stata applicata ai feed (piatti cambiati nei giorni indicati), ma va controllata.`
+          : `La variazione **${v.titolo}** (pubblicata il ${v.pubblicata}) è stata pubblicata nei feed come testo, ma va controllata.`,
       '',
       `- Confidenza: **${v.confidenza}**${v.motivi.length ? ` (${v.motivi.join('; ')})` : ''}`,
       `- Date riconosciute: ${v.date.join(', ') || 'nessuna'}`,
@@ -102,7 +112,7 @@ async function segnala() {
         : v.inversioni?.length
           ? '- Nessuna sostituzione di singoli piatti.'
           : '- Nessuna sostituzione di piatto riconosciuta: il menu resta quello del PDF, con il testo dell\'avviso.',
-      ...msg.map((m) => `- ⚠️ ${m}`),
+      ...[...errori, ...avvisi].map((m) => `- ⚠️ ${m}`),
       '',
       '<details><summary>Testo della notizia</summary>',
       '',

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { annoScolasticoDi, toIso } from './lib/dates.js';
 import { caricaCalendario } from './lib/calendario.js';
 import { parseMenuPdf } from './parse-menu.js';
-import { eVariazione, parseVariazione } from './parse-variation.js';
+import { cambiaMenu, parseVariazione } from './parse-variation.js';
 import { validaMenu } from './validate.js';
 import { PAGINA, contenutoNotizia, elencoNotizie, estraiLinkPdf, fetcherFixture, fetcherRete, sha256 } from './scrape.js';
 
@@ -84,7 +84,9 @@ export async function aggiorna({ get, oggi, dry = false, dati = DATI }) {
   // ---- notizie ----
   const dal = `${anno.slice(0, 4)}-08-15`;
   const recenti = toIso(new Date(Date.parse(`${oggi}T00:00:00Z`) - 21 * 86400000));
-  const elenco = await elencoNotizie(get, pagina, { dal });
+  const { notizie: elenco, anomalie } = await elencoNotizie(get, pagina, { dal });
+  // Errori, non avvisi: aprono la issue "Aggiornamento automatico non riuscito" (le variazioni andrebbero perse in silenzio).
+  rep.errori.push(...anomalie);
   for (const n of elenco) {
     const noto = stato.notizie[n.id];
     if (noto && n.pubblicata < recenti) continue; // vecchia e già vista
@@ -96,7 +98,7 @@ export async function aggiorna({ get, oggi, dry = false, dati = DATI }) {
       if (!dry) await scriviJson(file, { ...cont, sha256: hash });
       stato.notizie[n.id] = { titolo: cont.titolo, pubblicata: cont.pubblicata, sha256: hash };
       const v = parseVariazione(cont);
-      const eVar = eVariazione(cont.titolo);
+      const eVar = cambiaMenu(cont, v);
       if (eVar) {
         (noto ? rep.avvisi : rep.variazioniNuove).push(noto ? `Notizia modificata: ${n.id} ${cont.titolo}` : `${n.id} ${cont.titolo} (${v.confidenza})`);
         if (v.confidenza !== 'alta') rep.variazioniDaVerificare.push(`${n.id} ${cont.titolo}: ${v.confidenza}${v.motivi.length ? ` – ${v.motivi.join('; ')}` : ''}`);
@@ -111,7 +113,9 @@ export async function aggiorna({ get, oggi, dry = false, dati = DATI }) {
   const variazioni = [];
   for (const f of (await readdir(dirN).catch(() => [])).sort()) {
     const cont = await leggiJson(path.join(dirN, f), null);
-    if (cont && eVariazione(cont.titolo)) variazioni.push(parseVariazione(cont));
+    if (!cont) continue;
+    const v = parseVariazione(cont);
+    if (cambiaMenu(cont, v)) variazioni.push(v);
   }
   variazioni.sort((a, b) => a.pubblicata.localeCompare(b.pubblicata) || a.id.localeCompare(b.id));
 

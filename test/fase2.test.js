@@ -5,8 +5,8 @@ import { parseMenuPdf, righeInPiatti, eccezioniDaNota, parseValidita } from '../
 import { validaMenu } from '../src/validate.js';
 import { caricaCalendario } from '../src/lib/calendario.js';
 import { giorniDaIntervalli, giorniDaRegola } from '../src/lib/expand.js';
-import { eVariazione, estraiDate, estraiInversione, estraiScambio, estraiSostituzioni, estraiSostituzioniElenco, estraiSostituzioniGiorno, parseVariazione } from '../src/parse-variation.js';
-import { estraiLinkPdf, estraiNotizie } from '../src/scrape.js';
+import { cambiaMenu, eVariazione, estraiDate, estraiInversione, estraiScambio, estraiSostituzioni, estraiSostituzioniElenco, estraiSostituzioniGiorno, parseVariazione } from '../src/parse-variation.js';
+import { anomalieNotizie, elencoNotizie, estraiLinkPdf, estraiNotizie } from '../src/scrape.js';
 
 const pdf = (n) => readFile(new URL(`../fixtures/pdf/${n}`, import.meta.url));
 const cal = caricaCalendario();
@@ -294,6 +294,66 @@ test('eVariazione: il titolo con un refuso resta una variazione (VARIAIZONE MENU
   assert.deepEqual(v.parti.map((p) => p.feed), [['primaria-secondaria-veicolato', 'primaria-lambruschini']]);
 });
 
+test('sostituzione con data ma senza ordine di scuola: confidenza alta, vale dove il piatto c\'è (VARIAZIONE MENU 23/12, issue #19)', async () => {
+  const v = parseVariazione({
+    id: 'post_80974',
+    titolo: 'VARIAZIONE MENU 23/12',
+    pubblicata: '2026-12-21',
+    testo: 'Gentili genitori,\ncomunichiamo che mercoledì 23/12/2026 verrà servita frittata al formaggio al posto dei bocconcini di tacchino previsti'
+  });
+  assert.deepEqual(v.sostituzioni, [{ da: 'bocconcini di tacchino', a: 'frittata al formaggio', date: ['2026-12-23'] }]);
+  assert.equal(v.confidenza, 'alta');
+  assert.ok(v.motivi.some((m) => m.startsWith('nessun ordine')));
+  const { risolviVariazioni, caricaMenus } = await import('../src/lib/applica.js');
+  const menus = await caricaMenus(new URL('../data/menus', import.meta.url).pathname, '2026-27');
+  const { applicazioni, problemi } = risolviVariazioni([v], menus, cal);
+  assert.deepEqual(applicazioni.map((a) => [a.feed, a.ambito]), [
+    ['nido-veicolato', 'confermato'],
+    ['infanzia-veicolato', 'confermato'],
+    ['primaria-secondaria-veicolato', 'confermato']
+  ]);
+  assert.deepEqual(problemi, []);
+
+  // se il piatto non c'è in nessun menu di quel giorno resta un avviso, da cui ci.js apre la issue
+  const altro = parseVariazione({ id: 'y', titolo: 'VARIAZIONE MENU 23/12', pubblicata: '2026-12-21', testo: 'mercoledì 23/12/2026 verrà servito risotto al posto del cous cous previsto' });
+  const r = risolviVariazioni([altro], menus, cal);
+  assert.ok(r.problemi.some((p) => p.livello === 'avviso' && p.msg.includes('non compare nei menu')));
+});
+
+test('cambiaMenu: il menu di Natale scritto nel testo è una variazione, la sola locandina no', async () => {
+  const natale = {
+    id: 'post_8033',
+    titolo: "MENU' DI NATALE 22 DICEMBRE",
+    pubblicata: '2026-12-01',
+    testo: [
+      'Gentili genitori,',
+      'si comunica che martedì 22/12/2026 verrà servito il menù speciale di natale:',
+      'Primarie, secondarie veicolate + primaria Lambruschini: LASAGNE CON CREMA DI ZUCCA- ASIAGO E SPECK, PISELLI AL TEGAME, FINOCCHI JULIENNE, PANE, PANDORINO',
+      'Infanzie veicolate: LASAGNE CON CREMA DI ZUCCA E ASIAGO, PROSCIUTTO COTTO, FINOCCHI JULIENNE, FRUTTA FRESCA, PANDORINO',
+      'Nido veicolato: NOCCIOLINE ALLA ZUCCA, PROSCIUTTO COTTO, BIETA ALL’OLIO, FINOCCHI JULIENNE, FRUTT FRESCA/FETTE BISCOTTATE E LATTE, PANDORINO'
+    ].join('\n')
+  };
+  assert.ok(!eVariazione(natale.titolo));
+  assert.ok(cambiaMenu(natale));
+  const v = parseVariazione(natale);
+  assert.deepEqual(v.date, ['2026-12-22']);
+  assert.equal(v.confidenza, 'alta');
+  const { risolviVariazioni, caricaMenus } = await import('../src/lib/applica.js');
+  const menus = await caricaMenus(new URL('../data/menus', import.meta.url).pathname, '2026-27');
+  const { applicazioni } = risolviVariazioni([v], menus, cal);
+  const di = (feed) => applicazioni.find((a) => a.feed === feed && a.data === '2026-12-22');
+  assert.equal(di('primaria-secondaria-veicolato').menu[0], 'LASAGNE CON CREMA DI ZUCCA- ASIAGO E SPECK');
+  assert.equal(di('infanzia-veicolato').menu[1], 'PROSCIUTTO COTTO');
+  assert.equal(di('nido-veicolato').menu[0], 'NOCCIOLINE ALLA ZUCCA');
+  assert.ok(applicazioni.every((a) => a.ambito === 'confermato'));
+
+  // la notizia con la sola locandina non dice cosa si mangia: resta fuori (il menu è già nell'altra)
+  const locandina = { id: 'post_18191', titolo: 'MENU SPECIALE NATALE', pubblicata: '2026-12-01', testo: 'Clicca qui per scaricare la locandina del Menù Speciale di Natale previsto per Martedì 22 dicembre 2026.' };
+  assert.ok(!cambiaMenu(locandina));
+  // e le notizie che non parlano di menu restano fuori anche con una data
+  assert.ok(!cambiaMenu({ id: 'x', titolo: 'RADIO SAPORE FESTEGGIA 400 PUNTATE!', pubblicata: '2026-11-16', testo: 'Martedì 17/11/2026 la puntata 400: pasta al pomodoro, pane, frutta' }));
+});
+
 test('estraiSostituzioniElenco: sostituzioni elencate dopo "con la sostituzione"', () => {
   assert.deepEqual(estraiSostituzioniElenco('invariato con la sostituzione dello yogurt con frutta fresca'), [{ da: 'yogurt', a: 'frutta fresca' }]);
   assert.deepEqual(estraiSostituzioniElenco('invariato con la sostituzione dell’halibut previsto con PLATESSA'), [{ da: 'halibut', a: 'platessa' }]);
@@ -329,4 +389,32 @@ test('scrape: link PDF e notizie dalla pagina reale salvata', async () => {
   const n = estraiNotizie(html);
   assert.deepEqual(n.map((x) => x.id), ['post_78825', 'post_52042', 'post_27615']);
   assert.equal(n[0].pubblicata, '2026-11-06');
+  assert.deepEqual(anomalieNotizie(html, n, 'Pagina'), []);
+});
+
+test('scrape: se il sito cambia il markup delle notizie, è un errore e non un silenzio', async () => {
+  const html = await readFile(new URL('../fixtures/padova.html', import.meta.url), 'utf8');
+  const fine = async () => ({ body: Buffer.from('') });
+
+  // pagina invariata: nessuna anomalia
+  assert.deepEqual((await elencoNotizie(fine, html, { dal: '2026-08-15' })).anomalie, []);
+
+  // articoli rinominati (es. restyling): gli id restano nell'HTML ma il parser non li legge più
+  const rinominata = html.replaceAll('<article class="notizia"', '<article class="news-card"');
+  assert.deepEqual(estraiNotizie(rinominata), []);
+  const r1 = await elencoNotizie(fine, rinominata, { dal: '2026-08-15' });
+  assert.deepEqual(r1.notizie, []);
+  assert.equal(r1.anomalie.length, 1);
+  assert.match(r1.anomalie[0], /non lette \(post_78825, post_52042, post_27615\)/);
+
+  // data in un formato nuovo: la notizia verrebbe scartata dal filtro per data
+  const data = html.replace(/Pubblicato il: (\d{2})-(\d{2})-(\d{4})/, 'Pubblicato il: $1/$2/$3');
+  assert.match((await elencoNotizie(fine, data, { dal: '2026-08-15' })).anomalie.join(), /data di pubblicazione illeggibile \(post_78825\)/);
+
+  // sezione notizie sparita del tutto
+  assert.match((await elencoNotizie(fine, '<html><body>nuovo sito</body></html>', { dal: '2026-08-15' })).anomalie.join(), /nessuna notizia trovata/);
+
+  // carosello cambiato: le pagine successive non si leggono più
+  const carosello = async () => ({ body: Buffer.from('<div class="card" data-id="post_123">VARIAZIONE MENU</div>') });
+  assert.match((await elencoNotizie(carosello, html, { dal: '2026-08-15' })).anomalie.join(), /Carosello notizie \(num=6\): notizie presenti ma non lette \(post_123\)/);
 });

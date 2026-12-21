@@ -261,6 +261,18 @@ export function eVariazione(titolo) {
 }
 
 /**
+ * La notizia cambia il menu di qualche giorno? Sì se il titolo è da variazione, oppure se il titolo
+ * parla di menu e il testo dice cosa si mangia: un menu completo per un ordine di scuola, piatti
+ * sostituiti o giorni invertiti. Così "MENU' DI NATALE 22 DICEMBRE", che elenca i piatti per ogni
+ * ordine, entra nei feed; "MENU SPECIALE NATALE", che rimanda solo alla locandina in PDF, no.
+ */
+export function cambiaMenu(notizia, v = parseVariazione(notizia)) {
+  if (eVariazione(notizia.titolo)) return true;
+  if (!/\bmen[uù]/i.test(notizia.titolo) || !v.date.length) return false;
+  return v.parti.some((p) => p.menu) || v.sostituzioni.length > 0 || (v.inversioni?.length ?? 0) > 0;
+}
+
+/**
  * @param {{id:string,titolo:string,pubblicata:string,testo:string}} notizia
  */
 export function parseVariazione({ id, titolo, pubblicata, testo }) {
@@ -367,7 +379,12 @@ export function parseVariazione({ id, titolo, pubblicata, testo }) {
     // Inversione di tutto il menu tra due giorni con la data: si sa esattamente cosa si mangia, per ogni feed.
     // Senza un ordine di scuola nominato vale per tutti i veicolati, come ogni avviso generico.
     motivi.push(`menu invertito tra ${inversioni.map((i) => i.data).join(' e ')}${inversioni[0].soloPasto ? ' (merende e fine pasto invariati)' : ''}`);
-  } else if (motivi.some((m) => m.startsWith('nessun ordine'))) confidenza = sostituzioni.length || inversioni.length ? 'media' : 'bassa';
+  } else if (motivi.some((m) => m.startsWith('nessun ordine'))) {
+    // Una sostituzione con data e piatto non ha bisogno dell'ordine di scuola: si applica solo ai feed che quel
+    // giorno servono il piatto (src/lib/applica.js). Se il piatto non compare da nessuna parte, la issue la apre
+    // ci.js dall'avviso di applica.js.
+    confidenza = sostituzioni.length ? 'alta' : inversioni.length ? 'media' : 'bassa';
+  }
   if (dubbi.length) {
     confidenza = 'bassa';
     motivi.push(...dubbi);

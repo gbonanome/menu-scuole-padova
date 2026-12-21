@@ -136,7 +136,7 @@ test('variazione simulata: stesso UID, SEQUENCE +1, titolo e descrizione aggiorn
     return P.get(url, cond);
   };
   const rep = await aggiorna({ get, oggi: '2026-11-12', dati: P.dati });
-  assert.deepEqual(rep.variazioniNuove, [`${ID} VARIAZIONE MENU 19/11 (media)`]);
+  assert.deepEqual(rep.variazioniNuove, [`${ID} VARIAZIONE MENU 19/11 (alta)`]);
   const ORA2 = '2026-11-12T14:15:00Z';
   await build({ ora: ORA2, out: P.out, anno: '2026-27', dati: P.dati });
 
