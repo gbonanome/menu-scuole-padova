@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Feed `.ics` e pagina web (non ufficiali) dei menu delle mense scolastiche di Padova, ricavati dal sito di Dussmann (<https://www.scuoledussmann.it/padova>). Il funzionamento per chi usa e mantiene il progetto è nel [README](README.md); il brief originale è in [BRIEF.md](BRIEF.md).
+Feed `.ics` e pagina web (non ufficiali) dei menu delle mense scolastiche di Padova, ricavati dal sito di Dussmann (<https://www.scuoledussmann.it/padova>). Il funzionamento per chi usa e mantiene il progetto è nel [README](README.md).
 
 ## Comandi
 
